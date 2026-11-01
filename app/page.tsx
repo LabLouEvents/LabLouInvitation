@@ -53,6 +53,37 @@ export default function HomePage() {
           color: rgba(47,36,29,0.65);
         }
 
+        .ll-events-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 42px;
+          padding: 10px 17px;
+          border-radius: 999px;
+          background: #2f241d;
+          color: #fff;
+          border: 1px solid #2f241d;
+          box-shadow: 0 8px 24px rgba(47,36,29,0.12);
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          text-decoration: none;
+          white-space: nowrap;
+          transition: transform 160ms ease, box-shadow 160ms ease;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          .ll-events-link:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 28px rgba(47,36,29,0.18);
+          }
+        }
+
+        .ll-events-link:focus-visible {
+          outline: 3px solid rgba(47,36,29,0.22);
+          outline-offset: 3px;
+        }
+
         .ll-hero {
           padding-top: 40px;
           padding-bottom: 60px;
@@ -577,6 +608,14 @@ export default function HomePage() {
               <div className="ll-brand-sub">Online invitations with elegance</div>
             </div>
           </div>
+
+          <a
+            href="https://lablouevents.gr/"
+            className="ll-events-link"
+            aria-label="Μετάβαση στο Lab Lou Events"
+          >
+            LAB LOU EVENTS →
+          </a>
         </header>
 
         <section className="ll-hero">
