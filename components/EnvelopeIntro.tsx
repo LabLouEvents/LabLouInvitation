@@ -1,22 +1,11 @@
 "use client";
 
 import CalendarButtons from "@/components/CalendarButtons";
-import Image from "next/image";
-import React, { useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { Inter } from "next/font/google";
-import TypewriterText from "@/components/TypewriterText";
+import Link from "next/link";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import styles from "./EnvelopeIntro.module.css";
 
-const brandFont = Inter({
-  subsets: ["latin", "greek"],
-  weight: ["300", "400", "500", "600"],
-});
-
-function clampText(s: string, max = 50) {
-  const t = (s || "").trim();
-  if (!t) return "";
-  return t.length > max ? t.slice(0, max - 1) + "…" : t;
-}
+const OPEN_DISTANCE = 72;
 
 export default function EnvelopeIntro({
   slug,
@@ -31,210 +20,142 @@ export default function EnvelopeIntro({
   fromName?: string;
   backgroundUrl?: string;
 }) {
-  const router = useRouter();
+  const name = inviter?.trim() || fromName?.trim();
+  const invitationUrl = `/e/${encodeURIComponent(slug)}/section?t=${encodeURIComponent(t)}`;
+  const [opened, setOpened] = useState(false);
+  const [dragDistance, setDragDistance] = useState(0);
+  const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const letter = useRef<HTMLDivElement>(null);
 
-  // =========================
-  // ΡΥΘΜΙΣΕΙΣ ΘΕΣΗΣ
-  // =========================
-  const LOGO_Y = -60;
-  const EVENTS_Y = -70;
-  const CONTENT_Y = 20;
-  // =========================
+  useEffect(() => {
+    if (opened) {
+      letter.current?.focus({ preventScroll: true });
+    }
+  }, [opened]);
 
-  const safeFrom = useMemo(
-    () => clampText((inviter || fromName || "").trim(), 40),
-    [inviter, fromName]
-  );
+  function startDrag(event: PointerEvent<HTMLButtonElement>) {
+    if (opened || gesture.current || event.button !== 0) return;
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
-  const openInvite = () => {
-    const url = `/e/${encodeURIComponent(slug)}/section?t=${encodeURIComponent(t)}`;
-    router.push(url);
-  };
+  function moveDrag(event: PointerEvent<HTMLButtonElement>) {
+    const start = gesture.current;
+    if (start?.id !== event.pointerId) return;
+    setDragDistance(Math.min(OPEN_DISTANCE, Math.max(0, start.y - event.clientY)));
+  }
 
-  const pageStyle: React.CSSProperties = {
-    minHeight: "100vh",
-    width: "100%",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundImage: `url(${backgroundUrl})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    position: "relative",
-    overflow: "hidden",
-    fontFamily: "system-ui",
-  };
-
-  const glass: React.CSSProperties = {
-    position: "absolute",
-    inset: 0,
-    background:
-      "radial-gradient(circle at 50% 40%, rgba(255,255,255,0.08), transparent 55%)",
-    pointerEvents: "none",
-  };
-
-  const shell: React.CSSProperties = {
-    width: "min(560px, 92vw)",
-    textAlign: "center",
-    position: "relative",
-  };
-
-  // ---------- LOGO GROUP ----------
-  const logoGroup: React.CSSProperties = {
-    marginTop: LOGO_Y,
-    position: "relative",
-    zIndex: 5,
-  };
-
-  const logoWrap: React.CSSProperties = {
-    position: "relative",
-    display: "inline-block",
-  };
-
-  const halo: React.CSSProperties = {
-    position: "absolute",
-    left: "50%",
-    top: "50%",
-    width: "72%",
-    height: "72%",
-    transform: "translate(-50%, -50%)",
-    background:
-      "radial-gradient(circle, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.08) 38%, transparent 72%)",
-    filter: "blur(10px)",
-    opacity: 0.55,
-    pointerEvents: "none",
-    zIndex: 0,
-  };
-
-  const logoStyle: React.CSSProperties = {
-    width: "min(230px, 52vw)",
-    height: "auto",
-    objectFit: "contain",
-    position: "relative",
-    zIndex: 1,
-    filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.22))",
-  };
-
-  // ---------- EVENTS TITLE ----------
-  const eventsStyle: React.CSSProperties = {
-    marginTop: EVENTS_Y,
-    fontSize: "clamp(22px, 4vw, 40px)",
-    fontWeight: 400,
-    letterSpacing: "0.06em",
-    color: "white",
-    textShadow: "0 6px 20px rgba(0,0,0,0.45)",
-    opacity: 0.9,
-    lineHeight: 1.05,
-    position: "relative",
-    zIndex: 5,
-  };
-
-  // ---------- CONTENT GROUP ----------
-  const contentGroup: React.CSSProperties = {
-    marginTop: CONTENT_Y,
-    position: "relative",
-    zIndex: 4,
-  };
-
-  const envelopeBox: React.CSSProperties = {
-    position: "relative",
-    width: "min(520px, 86vw)",
-    height: "min(360px, 62vw)",
-    margin: "0 auto",
-    filter: "drop-shadow(0 18px 34px rgba(0,0,0,0.20))",
-  };
-
-  const inviteLine: React.CSSProperties = {
-    marginTop: 18,
-    fontSize: "clamp(14px, 2.2vw, 18px)",
-    color: "rgba(255,255,255,0.85)",
-    textShadow: "0 4px 14px rgba(0,0,0,0.35)",
-    letterSpacing: "0.04em",
-  };
-
-  const fromLine: React.CSSProperties = {
-    marginTop: 6,
-    fontSize: "clamp(16px, 2.8vw, 22px)",
-    color: "rgba(255,255,255,0.95)",
-    textShadow: "0 6px 18px rgba(0,0,0,0.4)",
-    letterSpacing: "0.05em",
-    minHeight: 28,
-  };
-
-  const buttonStyle: React.CSSProperties = {
-    marginTop: 18,
-    padding: "14px 22px",
-    borderRadius: 999,
-    color: "rgba(20,20,20,0.95)",
-    background: "rgba(255,255,255,0.55)",
-    border: "1px solid rgba(255,255,255,0.75)",
-    fontSize: 16,
-    fontWeight: 600,
-    letterSpacing: "0.02em",
-    cursor: "pointer",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
-    backdropFilter: "blur(6px)",
-    WebkitBackdropFilter: "blur(6px)",
-  };
+  function finishDrag(event: PointerEvent<HTMLButtonElement>) {
+    const start = gesture.current;
+    if (start?.id !== event.pointerId) return;
+    gesture.current = null;
+    setDragDistance(0);
+    if (event.type !== "pointerup") return;
+    const rise = start.y - event.clientY;
+    if (rise >= OPEN_DISTANCE) {
+      setOpened(true);
+    } else if (Math.hypot(event.clientX - start.x, rise) > 10) {
+      // Pointer capture also directs the resulting click to this button.
+      event.currentTarget.dataset.ignoreClick = "true";
+    }
+  }
 
   return (
-    <div style={pageStyle}>
-      <div style={glass} />
-
+    <main className={styles.page} style={{ backgroundImage: `url("${backgroundUrl}")` }}>
       <CalendarButtons slug={slug} t={t} />
 
-      <div style={shell}>
-        <div style={logoGroup}>
-          <div style={logoWrap}>
-            <div style={halo} aria-hidden="true" />
-            <Image
-              src="/brand/logo.png"
-              alt="Lab Lou"
-              width={220}
-              height={220}
-              priority
-              style={logoStyle}
-            />
-          </div>
-        </div>
-
-        <div className={brandFont.className} style={eventsStyle}>
-          Lab Lou Events
-        </div>
-
-        <div style={contentGroup}>
-          <div style={envelopeBox}>
-            <Image
-              src="/envelope/envelope-closed.png"
-              alt="Closed envelope"
-              fill
-              priority
-              style={{ objectFit: "contain" }}
-            />
-          </div>
-
-          <div className={brandFont.className} style={inviteLine}>
-            Έχεις πρόσκληση από
-          </div>
-
-          <div className={brandFont.className} style={fromLine}>
-            {safeFrom ? (
-              <TypewriterText
-                key={safeFrom}
-                text={safeFrom}
-                active={true}
-                speed={180}
+      <div className={styles.shell} data-open={opened}>
+        <svg
+          className={styles.logo}
+          viewBox="145 121 1620 585"
+          role="img"
+          aria-label="Lab Lou Events"
+        >
+          <defs>
+            <filter id="invitation-logo-ink" colorInterpolationFilters="sRGB">
+              {/* Convert the white background of the original logo to transparency. */}
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.2126 -.7152 -.0722 0 1"
               />
-            ) : (
-              "…"
-            )}
-          </div>
+              <feComponentTransfer>
+                <feFuncA type="linear" slope="1.08" intercept="-.06" />
+              </feComponentTransfer>
+              <feMorphology operator="erode" radius="4.5" />
+            </filter>
+          </defs>
+          <image
+            href="/brand/lab-lou-events.png"
+            width="1907"
+            height="825"
+            filter="url(#invitation-logo-ink)"
+          />
+        </svg>
+        <h1 className={styles.heading}>Έχεις πρόσκληση!</h1>
 
-          <button type="button" style={buttonStyle} onClick={openInvite}>
-            Άνοιγμα προσκλητηρίου
-          </button>
+        <div className={styles.stage}>
+          <div className={styles.envelope}>
+            <div className={styles.back} aria-hidden="true" />
+            <div
+              ref={letter}
+              className={styles.letter}
+              aria-hidden={!opened}
+              aria-label="Κάρτα πρόσκλησης"
+              role="group"
+              tabIndex={-1}
+            >
+              <p className={styles.names}>{name || "Με χαρά σε προσκαλούμε"}</p>
+            </div>
+            <div className={styles.pocket} aria-hidden="true">
+              <span />
+            </div>
+            <div
+              aria-hidden="true"
+              className={styles.flap}
+              style={dragDistance && !opened ? {
+                transform: `perspective(680px) rotateX(${dragDistance / OPEN_DISTANCE * 82}deg)`,
+                transition: "none",
+              } : undefined}
+            />
+            <button
+              type="button"
+              className={styles.openButton}
+              hidden={opened}
+              aria-label="Άνοιγμα φακέλου"
+              onPointerDown={(event) => {
+                delete event.currentTarget.dataset.ignoreClick;
+                startDrag(event);
+              }}
+              onPointerMove={moveDrag}
+              onPointerUp={finishDrag}
+              onPointerCancel={finishDrag}
+              onLostPointerCapture={finishDrag}
+              onClick={(event) => {
+                if (event.detail === 0 || !event.currentTarget.dataset.ignoreClick) {
+                  setOpened(true);
+                }
+              }}
+            >
+              <span className={styles.seal} aria-hidden="true">✦</span>
+            </button>
+          </div>
+        </div>
+
+        <div className={styles.actions}>
+          {opened ? (
+            <Link className={styles.primary} href={invitationUrl}>
+              Δες το προσκλητήριο <span aria-hidden="true">→</span>
+            </Link>
+          ) : (
+            <>
+              <p className={styles.hint}>Σύρε προς τα πάνω ή πάτησε τη σφραγίδα</p>
+              <button type="button" className={styles.primary} onClick={() => setOpened(true)}>
+                Άνοιξε τον φάκελο
+              </button>
+            </>
+          )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
